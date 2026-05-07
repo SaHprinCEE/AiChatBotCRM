@@ -13,6 +13,8 @@
   --color-bg-chat-user: #3B82F6;
   --color-bg-input: #FFFFFF;
   --color-bg-hover: #F1F5F9;
+  --color-bg-panel: #FFFFFF;
+  --color-bg-secondary: #F1F5F9;
 
   /* Text */
   --color-text-primary: #1E293B;
@@ -248,4 +250,35 @@ button {
 
 .slide-in-right {
   animation: slideInRight 0.3s ease forwards;
+}
+
+/* ─── Dark Theme ────────────────────────────────────────────── */
+body.dark-theme {
+  --color-bg: #0F172A;
+  --color-bg-card: #1E293B;
+  --color-bg-sidebar: #0B0F19;
+  --color-bg-sidebar-hover: #1E293B;
+  --color-bg-chat: #1E293B;
+  --color-bg-chat-ai: #0F172A;
+  --color-bg-input: #1E293B;
+  --color-bg-hover: #334155;
+  --color-bg-panel: #1E293B;
+  --color-bg-secondary: #334155;
+
+  --color-text-primary: #F8FAFC;
+  --color-text-secondary: #CBD5E1;
+  --color-text-muted: #64748B;
+  --color-text-main: #F8FAFC;
+  --color-text-light: #94A3B8;
+
+  --color-border: #334155;
+  --color-border-light: #1E293B;
+  
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.6), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+}
+
+:root {
+  --color-text-main: #1E293B;
+  --color-text-light: #64748B;
 }

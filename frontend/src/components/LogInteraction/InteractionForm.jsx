@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { FiMic, FiSearch, FiPlus, FiX } from 'react-icons/fi'
 import {
@@ -29,6 +29,13 @@ export default function InteractionForm() {
 
   const attendeeRef = useRef(null)
 
+  // Sync search field with Redux state (e.g., when scheduling from HCP page)
+  useEffect(() => {
+    if (form.hcp_name) {
+      setHcpSearch(form.hcp_name)
+    }
+  }, [form.hcp_name])
+
   // ─── HCP Selection ──────────────────────────────────────
   const filteredHcps = hcps.filter(h =>
     h.name.toLowerCase().includes(hcpSearch.toLowerCase())
@@ -53,11 +60,15 @@ export default function InteractionForm() {
   // ─── Submit ─────────────────────────────────────────────
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!form.hcp_id) {
-      alert('Please select an HCP')
+    if ((!form.hcp_id && !form.hcp_name) || !form.interaction_type || !form.date || !form.time || !form.topics_discussed.trim() || !form.outcomes.trim() || !form.follow_up_actions.trim()) {
+      alert('Please fill out all required fields')
       return
     }
-    dispatch(submitInteraction(form))
+    const payload = { ...form }
+    if (!payload.hcp_id) {
+      payload.hcp_id = null
+    }
+    dispatch(submitInteraction(payload))
   }
 
   // ─── Default suggestions ───────────────────────────────
@@ -76,7 +87,7 @@ export default function InteractionForm() {
       {/* Row 1: HCP Name + Interaction Type */}
       <div className="form-row">
         <div className="form-group">
-          <label htmlFor="hcp-name">HCP Name</label>
+          <label htmlFor="hcp-name">HCP Name <span style={{ color: 'red' }}>*</span></label>
           <div className="hcp-search-wrapper">
             <input
               type="text"
@@ -85,6 +96,8 @@ export default function InteractionForm() {
               value={hcpSearch}
               onChange={(e) => {
                 setHcpSearch(e.target.value)
+                dispatch(updateFormField({ field: 'hcp_name', value: e.target.value }))
+                dispatch(updateFormField({ field: 'hcp_id', value: '' }))
                 setShowHcpDropdown(true)
               }}
               onFocus={() => setShowHcpDropdown(true)}
@@ -111,7 +124,7 @@ export default function InteractionForm() {
         </div>
 
         <div className="form-group">
-          <label htmlFor="interaction-type">Interaction Type</label>
+          <label htmlFor="interaction-type">Interaction Type <span style={{ color: 'red' }}>*</span></label>
           <select
             id="interaction-type"
             value={form.interaction_type}
@@ -127,7 +140,7 @@ export default function InteractionForm() {
       {/* Row 2: Date + Time */}
       <div className="form-row">
         <div className="form-group">
-          <label htmlFor="interaction-date">Date</label>
+          <label htmlFor="interaction-date">Date <span style={{ color: 'red' }}>*</span></label>
           <input
             type="date"
             id="interaction-date"
@@ -136,7 +149,7 @@ export default function InteractionForm() {
           />
         </div>
         <div className="form-group">
-          <label htmlFor="interaction-time">Time</label>
+          <label htmlFor="interaction-time">Time <span style={{ color: 'red' }}>*</span></label>
           <input
             type="time"
             id="interaction-time"
@@ -171,7 +184,7 @@ export default function InteractionForm() {
 
       {/* Topics Discussed */}
       <div className="form-row-full">
-        <label htmlFor="topics-discussed">Topics Discussed</label>
+        <label htmlFor="topics-discussed">Topics Discussed <span style={{ color: 'red' }}>*</span></label>
         <div className="topics-wrapper">
           <textarea
             id="topics-discussed"
@@ -307,7 +320,7 @@ export default function InteractionForm() {
 
       {/* Outcomes */}
       <div className="form-row-full">
-        <label htmlFor="outcomes">Outcomes</label>
+        <label htmlFor="outcomes">Outcomes <span style={{ color: 'red' }}>*</span></label>
         <textarea
           id="outcomes"
           placeholder="Key outcomes or agreements..."
@@ -319,7 +332,7 @@ export default function InteractionForm() {
 
       {/* Follow-up Actions */}
       <div className="form-row-full">
-        <label htmlFor="follow-up-actions">Follow-up Actions</label>
+        <label htmlFor="follow-up-actions">Follow-up Actions <span style={{ color: 'red' }}>*</span></label>
         <textarea
           id="follow-up-actions"
           placeholder="Enter next steps or tasks..."

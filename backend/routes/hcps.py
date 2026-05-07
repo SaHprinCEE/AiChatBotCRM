@@ -28,3 +28,11 @@ async def get_hcp(hcp_id: int, db: AsyncSession = Depends(get_db)):
 async def create_hcp(hcp: HCPCreate, db: AsyncSession = Depends(get_db)):
     new_hcp = await crud.create_hcp(db, hcp.model_dump())
     return HCPResponse.model_validate(new_hcp)
+
+
+@router.delete("/{hcp_id}", status_code=204)
+async def delete_hcp(hcp_id: int, db: AsyncSession = Depends(get_db)):
+    success = await crud.delete_hcp(db, hcp_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="HCP not found")
+    return None

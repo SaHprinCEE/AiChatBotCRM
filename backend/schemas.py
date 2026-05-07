@@ -1,7 +1,6 @@
 from pydantic import BaseModel
 from typing import Optional, List
-from datetime import date, time, datetime
-
+import datetime
 
 class HCPBase(BaseModel):
     name: str
@@ -12,22 +11,24 @@ class HCPBase(BaseModel):
     territory: Optional[str] = None
 
 
+
 class HCPCreate(HCPBase):
     pass
 
 
 class HCPResponse(HCPBase):
     id: int
-    created_at: Optional[datetime] = None
+    created_at: Optional[datetime.datetime] = None
 
     class Config:
         from_attributes = True
 
 
 class InteractionBase(BaseModel):
-    hcp_id: int
+    hcp_id: Optional[int] = None
+    hcp_name: Optional[str] = None
     interaction_type: Optional[str] = "Meeting"
-    date: Optional[date] = None
+    date: Optional[datetime.date] = None
     time: Optional[str] = None
     attendees: Optional[List[str]] = []
     topics_discussed: Optional[str] = None
@@ -46,7 +47,7 @@ class InteractionCreate(InteractionBase):
 class InteractionUpdate(BaseModel):
     hcp_id: Optional[int] = None
     interaction_type: Optional[str] = None
-    date: Optional[date] = None
+    date: Optional[datetime.date] = None
     time: Optional[str] = None
     attendees: Optional[List[str]] = None
     topics_discussed: Optional[str] = None
@@ -61,8 +62,8 @@ class InteractionUpdate(BaseModel):
 class InteractionResponse(InteractionBase):
     id: int
     hcp_name: Optional[str] = None
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    created_at: Optional[datetime.datetime] = None
+    updated_at: Optional[datetime.datetime] = None
     follow_ups: Optional[List[dict]] = []
 
     class Config:

@@ -35,102 +35,59 @@ async def _log_interaction_async(
     attendees="", materials_shared="", samples_distributed="",
     ai_summary="", date_str="", time_str="",
 ):
-    async with AsyncSessionLocal() as db:
-        result = await db.execute(select(HCP).where(HCP.name.ilike(f"%{hcp_name}%")))
-        hcp = result.scalars().first()
-
-        if not hcp:
-            hcp = HCP(name=hcp_name, specialty="Unknown")
-            db.add(hcp)
-            await db.commit()
-            await db.refresh(hcp)
-
-        try:
-            parsed_date = datetime.datetime.strptime(date_str, "%Y-%m-%d").date() if date_str else datetime.date.today()
-        except ValueError:
-            parsed_date = datetime.date.today()
-
-        try:
-            parsed_time = datetime.datetime.strptime(time_str, "%H:%M").time() if time_str else datetime.datetime.now().time()
-        except ValueError:
-            parsed_time = datetime.datetime.now().time()
-
-        attendees_list = [a.strip() for a in attendees.split(",") if a.strip()] if attendees else []
-        materials_list = [m.strip() for m in materials_shared.split(",") if m.strip()] if materials_shared else []
-        samples_list = [s.strip() for s in samples_distributed.split(",") if s.strip()] if samples_distributed else []
-
-        interaction = Interaction(
-            hcp_id=hcp.id,
-            interaction_type=interaction_type,
-            date=parsed_date,
-            time=parsed_time,
-            attendees=attendees_list,
-            topics_discussed=topics_discussed,
-            materials_shared=materials_list,
-            samples_distributed=samples_list,
-            sentiment=sentiment,
-            outcomes=outcomes,
-            follow_up_actions=follow_up_actions,
-            ai_summary=ai_summary or f"Interaction with {hcp.name}: {topics_discussed[:100]}",
-        )
-        db.add(interaction)
-        await db.commit()
-        await db.refresh(interaction)
-
-        return {
-            "success": True,
-            "interaction_id": interaction.id,
-            "hcp_id": hcp.id,
-            "hcp_name": hcp.name,
-            "message": f"Successfully logged {interaction_type} interaction with {hcp.name} (ID: {interaction.id})",
-            "summary": interaction.ai_summary,
-        }
-
-
-async def _edit_interaction_async(
-    interaction_id, topics_discussed=None, sentiment=None,
-    outcomes=None, follow_up_actions=None, interaction_type=None,
-    attendees=None, materials_shared=None, samples_distributed=None,
-):
-    async with AsyncSessionLocal() as db:
-        result = await db.execute(
-            select(Interaction).options(selectinload(Interaction.hcp))
-            .where(Interaction.id == interaction_id)
-        )
-        interaction = result.scalar_one_or_none()
-        if not interaction:
-            return {"success": False, "message": f"Interaction with ID {interaction_id} not found"}
-
-        updated_fields = []
-        field_map = {
+    # Instead of saving to DB immediately, we just return the parsed data
+    # so the frontend can populate the UI form.
+    return {
+        "success": True,
+        "action": "fill_form",
+        "data": {
+            "hcp_name": hcp_name,
+            "interaction_type": interaction_type,
             "topics_discussed": topics_discussed,
             "sentiment": sentiment,
             "outcomes": outcomes,
             "follow_up_actions": follow_up_actions,
-            "interaction_type": interaction_type,
-        }
-        for field, value in field_map.items():
-            if value is not None:
-                setattr(interaction, field, value)
-                updated_fields.append(field)
+            "attendees": attendees,
+            "materials_shared": materials_shared,
+            "samples_distributed": samples_distributed,
+            "date_str": date_str,
+            "time_str": time_str
+        },
+        "message": f"Form populated for interaction with {hcp_name}. Please review and submit."
+    }
 
-        # list-type fields need splitting
-        for field, value in [("attendees", attendees), ("materials_shared", materials_shared), ("samples_distributed", samples_distributed)]:
-            if value is not None:
-                setattr(interaction, field, [x.strip() for x in value.split(",") if x.strip()])
-                updated_fields.append(field)
+async def _edit_interaction_async(
+    topics_discussed=None, sentiment=None,
+    outcomes=None, follow_up_actions=None, interaction_type=None,
+    attendees=None, materials_shared=None, samples_distributed=None,
+    hcp_name=None, date_str=None, time_str=None
+):
+    # We update the fields on the left panel
+    updated_fields = {}
+    field_map = {
+        "topics_discussed": topics_discussed,
+        "sentiment": sentiment,
+        "outcomes": outcomes,
+        "follow_up_actions": follow_up_actions,
+        "interaction_type": interaction_type,
+        "hcp_name": hcp_name,
+        "date_str": date_str,
+        "time_str": time_str,
+        "attendees": attendees,
+        "materials_shared": materials_shared,
+        "samples_distributed": samples_distributed,
+    }
+    for field, value in field_map.items():
+        if value is not None:
+            updated_fields[field] = value
 
-        interaction.updated_at = datetime.datetime.utcnow()
-        await db.commit()
+    return {
+        "success": True,
+        "action": "edit_form",
+        "data": updated_fields,
+        "message": f"Updated form fields: {', '.join(updated_fields.keys())}.",
+    }
 
-        hcp_name = interaction.hcp.name if interaction.hcp else "Unknown"
-        return {
-            "success": True,
-            "interaction_id": interaction.id,
-            "hcp_name": hcp_name,
-            "updated_fields": updated_fields,
-            "message": f"Updated interaction {interaction_id} with {hcp_name}. Fields: {', '.join(updated_fields)}",
-        }
 
 
 async def _search_hcp_async(query):
@@ -273,16 +230,17 @@ def log_interaction(
 
 @tool
 def edit_interaction(
-    interaction_id: int, topics_discussed: Optional[str] = None,
+    topics_discussed: Optional[str] = None,
     sentiment: Optional[str] = None, outcomes: Optional[str] = None,
     follow_up_actions: Optional[str] = None, interaction_type: Optional[str] = None,
     attendees: Optional[str] = None, materials_shared: Optional[str] = None,
     samples_distributed: Optional[str] = None,
+    hcp_name: Optional[str] = None, date_str: Optional[str] = None, time_str: Optional[str] = None,
 ) -> str:
-    """Edit a previously logged HCP interaction. Only pass the fields you want to change.
+    """Edit the currently filled interaction form. Only pass the fields you want to change.
+    Do not use this to submit the form.
 
     Args:
-        interaction_id: ID of the interaction to edit
         topics_discussed: Updated topics (optional)
         sentiment: Updated sentiment (optional)
         outcomes: Updated outcomes (optional)
@@ -291,13 +249,17 @@ def edit_interaction(
         attendees: Updated comma-separated attendees (optional)
         materials_shared: Updated comma-separated materials (optional)
         samples_distributed: Updated comma-separated samples (optional)
+        hcp_name: Updated HCP Name (optional)
+        date_str: Updated date YYYY-MM-DD (optional)
+        time_str: Updated time HH:MM (optional)
     """
     return json.dumps(run_async(_edit_interaction_async(
-        interaction_id=interaction_id, topics_discussed=topics_discussed,
+        topics_discussed=topics_discussed,
         sentiment=sentiment, outcomes=outcomes,
         follow_up_actions=follow_up_actions, interaction_type=interaction_type,
         attendees=attendees, materials_shared=materials_shared,
-        samples_distributed=samples_distributed,
+        samples_distributed=samples_distributed, hcp_name=hcp_name,
+        date_str=date_str, time_str=time_str,
     )))
 
 
@@ -333,4 +295,19 @@ def suggest_follow_ups(interaction_id: int) -> str:
     return json.dumps(run_async(_suggest_follow_ups_async(interaction_id)))
 
 
-ALL_TOOLS = [log_interaction, edit_interaction, search_hcp, get_interaction_history, suggest_follow_ups]
+@tool
+def submit_form() -> str:
+    """Submits the currently populated interaction form on the frontend."""
+    return json.dumps({"success": True, "action": "submit_form", "message": "Triggered form submission."})
+
+@tool
+def clear_form() -> str:
+    """Clears all fields in the currently populated interaction form on the frontend."""
+    return json.dumps({"success": True, "action": "clear_form", "message": "Triggered form reset."})
+
+@tool
+def validate_form() -> str:
+    """Validates the currently filled interaction form to ensure all required fields are filled."""
+    return json.dumps({"success": True, "action": "validate_form", "message": "Triggered form validation."})
+
+ALL_TOOLS = [log_interaction, edit_interaction, search_hcp, get_interaction_history, suggest_follow_ups, submit_form, clear_form, validate_form]

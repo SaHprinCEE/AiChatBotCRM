@@ -10,6 +10,11 @@
   padding: var(--space-3xl);
   min-height: 100vh;
   background: var(--color-bg);
+  transition: margin-left var(--transition-normal);
+}
+
+.app-layout.collapsed .app-main {
+  margin-left: 72px;
 }
 
 @media (max-width: 1024px) {
@@ -17,4 +22,19 @@
     margin-left: 0;
     padding: var(--space-xl);
   }
+}
+
+.page-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 80vh;
+  color: var(--color-text-light);
+}
+
+.page-placeholder h1 {
+  font-size: 2rem;
+  color: var(--color-text-main);
+  margin-bottom: var(--space-md);
 }

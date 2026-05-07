@@ -1,0 +1,96 @@
+.analytics-page {
+  animation: fadeIn 0.4s ease-out;
+}
+
+.charts-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+}
+
+.chart-panel {
+  flex: 1;
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-title {
+  margin-top: 0;
+  margin-bottom: var(--space-lg);
+  font-size: 1.1rem;
+  color: var(--color-text-main);
+  text-align: center;
+}
+
+.mock-chart {
+  flex: 1;
+  min-height: 250px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding-top: var(--space-xl);
+}
+
+.bar-chart {
+  border-bottom: 2px solid var(--color-border);
+  padding-bottom: var(--space-xs);
+}
+
+.bar {
+  width: 40px;
+  background: linear-gradient(to top, #3b82f6, #60a5fa);
+  border-radius: 4px 4px 0 0;
+  position: relative;
+  transition: height 1s ease-out;
+}
+
+.bar-label {
+  position: absolute;
+  bottom: -25px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  color: var(--color-text-light);
+}
+
+.pie-chart-container {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-lg);
+}
+
+.pie-chart {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: conic-gradient(
+    #10b981 0% 65%,
+    var(--color-border) 65% 90%,
+    #ef4444 90% 100%
+  );
+  box-shadow: var(--shadow-md);
+}
+
+.pie-legend {
+  display: flex;
+  gap: var(--space-md);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--color-text-main);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.dot.positive { background: #10b981; }
+.dot.neutral { background: var(--color-border); }
+.dot.negative { background: #ef4444; }

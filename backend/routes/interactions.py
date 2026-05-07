@@ -33,9 +33,20 @@ async def get_interaction(interaction_id: int, db: AsyncSession = Depends(get_db
 
 @router.post("", status_code=201)
 async def create_interaction(interaction: InteractionCreate, db: AsyncSession = Depends(get_db)):
-    hcp = await crud.get_hcp_by_id(db, interaction.hcp_id)
-    if not hcp:
-        raise HTTPException(status_code=404, detail="HCP not found")
+    if interaction.hcp_id:
+        hcp = await crud.get_hcp_by_id(db, interaction.hcp_id)
+        if not hcp:
+            raise HTTPException(status_code=404, detail="HCP not found")
+    elif interaction.hcp_name:
+        # Create new HCP
+        from models import HCP
+        hcp = HCP(name=interaction.hcp_name, specialty="Unknown")
+        db.add(hcp)
+        await db.commit()
+        await db.refresh(hcp)
+        interaction.hcp_id = hcp.id
+    else:
+        raise HTTPException(status_code=400, detail="Either hcp_id or hcp_name must be provided")
 
     new_interaction = await crud.create_interaction(db, interaction.model_dump())
     data = new_interaction.to_dict()

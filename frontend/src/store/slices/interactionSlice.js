@@ -12,6 +12,16 @@ export const fetchMaterials = createAsyncThunk('interaction/fetchMaterials', asy
   return response.data
 })
 
+export const createHCP = createAsyncThunk('interaction/createHCP', async (hcpData) => {
+  const response = await api.post('/api/hcps', hcpData)
+  return response.data
+})
+
+export const deleteHCP = createAsyncThunk('interaction/deleteHCP', async (hcpId) => {
+  await api.delete(`/api/hcps/${hcpId}`)
+  return hcpId
+})
+
 export const fetchSamples = createAsyncThunk('interaction/fetchSamples', async (search) => {
   const response = await api.get('/api/interactions/samples/list', { params: { search } })
   return response.data
@@ -26,6 +36,11 @@ export const fetchInteractions = createAsyncThunk('interaction/fetchAll', async 
   const params = hcpId ? { hcp_id: hcpId } : {}
   const response = await api.get('/api/interactions', { params })
   return response.data
+})
+
+export const deleteInteraction = createAsyncThunk('interaction/delete', async (id) => {
+  await api.delete(`/api/interactions/${id}`)
+  return id
 })
 
 const today = new Date()
@@ -111,6 +126,12 @@ const interactionSlice = createSlice({
       .addCase(fetchHCPs.fulfilled, (state, action) => {
         state.hcps = action.payload
       })
+      .addCase(createHCP.fulfilled, (state, action) => {
+        state.hcps.unshift(action.payload)
+      })
+      .addCase(deleteHCP.fulfilled, (state, action) => {
+        state.hcps = state.hcps.filter(hcp => hcp.id !== action.payload)
+      })
       .addCase(fetchMaterials.fulfilled, (state, action) => {
         state.materials = action.payload
       })
@@ -136,6 +157,9 @@ const interactionSlice = createSlice({
       .addCase(fetchInteractions.fulfilled, (state, action) => {
         state.loadStatus = 'succeeded'
         state.interactions = action.payload
+      })
+      .addCase(deleteInteraction.fulfilled, (state, action) => {
+        state.interactions = state.interactions.filter(i => i.id !== action.payload)
       })
   },
 })

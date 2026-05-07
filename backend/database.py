@@ -5,7 +5,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/crm_hcp")
+# Default to a local SQLite file so the app works without PostgreSQL.
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "sqlite+aiosqlite:///./crm_hcp.db"
+)
 
 engine = create_async_engine(DATABASE_URL, echo=False, future=True)
 

@@ -42,6 +42,15 @@ async def create_hcp(db: AsyncSession, hcp_data: dict):
     return hcp
 
 
+async def delete_hcp(db: AsyncSession, hcp_id: int):
+    hcp = await get_hcp_by_id(db, hcp_id)
+    if not hcp:
+        return False
+    await db.delete(hcp)
+    await db.commit()
+    return True
+
+
 async def get_interactions(db: AsyncSession, hcp_id: Optional[int] = None, limit: int = 50):
     query = select(Interaction).options(
         selectinload(Interaction.hcp),
@@ -82,6 +91,9 @@ async def create_interaction(db: AsyncSession, interaction_data: dict):
             ).date()
         except (ValueError, TypeError):
             interaction_data["date"] = datetime.date.today()
+
+    # Remove fields not present in Interaction model
+    interaction_data.pop("hcp_name", None)
 
     interaction = Interaction(**interaction_data)
     db.add(interaction)

@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from database import init_db, AsyncSessionLocal
 from routes import hcps, interactions, agent
 import crud
+import time
 
 
 @asynccontextmanager
@@ -26,13 +27,22 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# CORS must be first to handle preflights correctly
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start_time = time.time()
+    response = await call_next(request)
+    process_time = (time.time() - start_time) * 1000
+    print(f"[{request.method}] {request.url.path} - {response.status_code} ({process_time:.2f}ms)")
+    return response
 
 app.include_router(hcps.router)
 app.include_router(interactions.router)
